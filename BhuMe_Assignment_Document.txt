@@ -1,0 +1,442 @@
+﻿BhuMe Take-HomeCandidate Preparation Document
+BhuMe Engineering Take-Home
+Candidate Preparation Guide
+A plain-English walkthrough: what the assignment is, the tools you'll use,
+and exactly what to do at each step.
+The one-sentence task
+“For each land plot, decide whether the official boundary can be nudged onto
+the real field, and if so, where it should go.”
+Source: the official assignment site (hiring.bhume.in) and the provided Python starter kit.
+This is a personal study guide, not an official BhuMe document.
+________________
+
+
+Contents
+1.  The Assignment in a Nutshell
+2.  Background: The Problem You're Solving
+3.  Glossary: The Words You'll See
+4.  The Technologies — Explained Simply
+5.  What You're Given (The Data)
+6.  The Starter Kit — What Each Helper Does
+7.  Exactly What You Must Produce (The Output)
+8.  How You're Scored (The Rubric)
+9.  Step-by-Step: How To Actually Do It
+10.  How To Submit (The Details)
+11.  Tips & Common Mistakes
+12.  Quick Links
+________________
+
+
+1. The Assignment in a Nutshell
+What is this? It is an engineering take-home — a small project you do at home for a job with BhuMe, a company that works with land records. There is no exam hall and no timer; you build something, then show how you think.
+The real-world problem (in one breath): India's official village land maps were drawn by hand a long time ago and later laid on top of satellite photos. The fit isn't perfect, so each plot's outline sits a few metres away from the real field on the ground. Your job is to look at the satellite image and move each plot's outline so it sits on the real field — and to say how sure you are. When you genuinely can't tell, you say so (you flag it).
+What you will actually hand in
+* One GitHub repository containing your code, your results file, and your AI chat logs.
+* One 5-minute video where you talk through your approach.
+* Both are submitted through a short Google Form.
+Read this first — the single most important idea
+BhuMe is hiring for how you think, not for a high score. The numbers only rank submissions; your reasoning and how you direct AI make the decision. A simple, clear solution you can explain well beats a higher-scoring one you can't. They suggest most people spend about 8–12 hours, but you are not timed.
+	2. Background: The Problem You're Solving
+This section is the “Understand” part of the assignment, rewritten in plain words. You do not need any maps or geography background to follow it.
+2.1  The big picture
+“Land that's been on the map for a century, just not in the right place.”
+Old paper maps of each village were drawn by hand. Years later, those drawings were placed on top of modern satellite images. Because the old drawings were never tied to GPS, the outlines ended up slightly shifted. So the map says a field is in one spot, but the real field is a few metres away. Fixing that shift, plot by plot, is the whole task.
+2.2  What is a “plot”?
+A plot is one drawn outline on the land map — the single thing you correct. Every plot has a unique ID called plot_number. The public website that shows these outlines is called BhuNaksha, which literally means “land-map”.
+2.3  The written record (the “7/12”)
+Next to the map, each plot also has a paper record called the 7/12 extract (in Marathi, saat-baara, literally “seven-twelve”). It lists who holds the land and how much area is on file. A few terms you'll meet:
+* Survey number (called a gat number in some districts) — how the record is organised, e.g. 142.
+* Hissa — a subdivision of a survey, written like 142/2.
+* Holding — one recorded share within a survey, held by one party (a khatedar), each with its own area.
+* Recorded area — the sum of all the plot's holdings. It counts only cultivable (usable) land.
+* Pot-kharaba — uncultivable land, recorded separately. So a plot's full size ≈ recorded area + pot-kharaba.
+One important catch: the 7/12 record does not draw the shape. The shape comes from the map. So a plot carries a recorded area from the 7/12 and a drawn outline from the map — and the two don't always agree.
+2.4  How the maps were made (why they're wrong)
+The boundaries were drawn in the field with a measuring tape and a board (a “chain” or “plane-table” survey), at scales like 1:4,000 to 1:10,000. At that scale, a half-millimetre slip of the pen on paper is 2 to 5 metres on the ground. They were accurate as local village drawings, but were never tied to modern coordinates.
+To make them line up with a modern map, Maharashtra's remote-sensing agency MRSAC scanned the old sheets and georeferenced them (fitted them onto satellite imagery using features visible in both — field ridges, roads, streams, ponds). Useful, but only as good as those matching points. Where the points are few, a plot drifts off the field it describes.
+ Assignment screenshot 
+
+The core idea. The solid green box is the real field on the ground (the “truth”). The red dashed box is the official outline, which has “drifted” off it. Your job: move the red onto the green.
+2.5  Two kinds of “wrong” (telling them apart is most of the job)
+Kind of wrong
+	What it means
+	Can moving it help?
+	Placement
+	The shape is roughly right but sitting in the wrong place. Sometimes the whole plot slid; often just one or two edges need nudging.
+	Yes — this is the fixable case, where you can see where it should go.
+	Area
+	The drawn shape doesn't match the recorded area — too big, too small, or the wrong outline.
+	No — the geometry itself disagrees with the record; moving won't fix it.
+	A handy clue: divide the drawn area ÷ recorded area. Near 1.0× points to a placement problem. Far from 1.0× sends you to the area definitions and pot-kharaba first. Causes can include a parcel that was split (or whose ownership changed) after the map was drawn, a digitising error, or a genuinely wrong shape. The ratio is a clue, not a verdict.
+________________
+
+
+3. Glossary: The Words You'll See
+Keep this nearby. Every special term in the assignment, in one place and in plain English.
+Term
+	Plain-English meaning
+	plot
+	plot_number  — one drawn outline on the land map; the unit you fix. Each has a unique ID.
+	7/12 extract
+	The land record for a plot (who holds it, area, crops). Evidence, not a title deed. Also called saat-baara.
+	BhuNaksha
+	The public website that shows Maharashtra's digitised plot outlines. “Bhu-naksha” = “land-map”.
+	survey / gat number
+	How the record is organised (e.g. 142). “Gat number” is the same thing in some districts.
+	hissa
+	A subdivision of a survey number, e.g. 142/2. Suffixes like /अ, /ब are also hissa splits.
+	holding
+	One recorded party's share within a survey, with its own area. A plot's recorded area = sum of its holdings.
+	khatedar / holder
+	A recorded party on the 7/12. In the data they are anonymised as “Person A, Person B…”.
+	recorded area
+	The cultivable (usable) area on file, summed across holdings. Excludes pot-kharaba.
+	pot-kharaba
+	Uncultivable land inside a plot, recorded separately from the cultivable area.
+	cadastral map
+	The official drawing of plot outlines (served via BhuNaksha) — the source of a plot's shape.
+	bund
+	The raised earthen ridge between fields. Often a real, visible boundary in the imagery.
+	georeference
+	Fitting an un-located drawing onto real-world coordinates using matching control points.
+	drift
+	The gap between the official outline and the real field, caused by imperfect georeferencing.
+	MRSAC
+	Maharashtra's remote-sensing agency, which scanned and georeferenced the old map sheets.
+	control plot
+	A plot that was already in the right place. Leaving it alone is the correct move (see “restraint”).
+	________________
+
+
+4. The Technologies — Explained Simply
+This is the toolbox. You do not need to know all of it before you start — the starter kit hides most of the hard parts. But here is what every name means, in beginner terms, so nothing feels mysterious.
+4.1  The language and the setup tools
+Tool
+	What it is, in plain words
+	Python 3.12
+	The programming language you write in. The kit needs version 3.12.
+	uv
+	A fast helper that installs Python and every library for you, so versions never clash. You run one command, uv sync, and it builds a private folder (.venv) with everything inside. You then run scripts with uv run … and never have to set anything up by hand.
+	GitHub
+	A website where you store code so others can read and run it. Your whole submission lives in one GitHub “repo” (repository = a project folder online).
+	4.2  The Python libraries the kit installs
+These come automatically with the kit. You may use them directly, or just let the kit's helpers use them for you.
+Library
+	What it does for you
+	geopandas
+	Works with map shapes (polygons) inside a table — imagine a spreadsheet where every row also carries a shape.
+	shapely
+	Does the geometry maths on those shapes: move, rotate, measure area, check how two shapes overlap.
+	rasterio
+	Reads “image-maps” — satellite photos that also know where they sit on the Earth (GeoTIFF files).
+	numpy
+	Fast number and array maths. A satellite image is really just a big grid of numbers, and numpy handles those quickly.
+	scipy
+	Extra science and statistics maths. Here it is used for confidence checks (correlation).
+	pillow  (PIL)
+	Opens and saves ordinary images like PNG and JPG — handy for looking at the picture under a plot.
+	4.3  The two file formats you'll handle
+Format
+	What it is
+	.geojson  (GeoJSON)
+	A text file that stores map shapes (points, lines, polygons) plus facts about each one. It is human-readable. Both your input plots and your output predictions are GeoJSON.
+	.tif  (GeoTIFF)
+	An image (like a photo) that also stores where it sits on the Earth. The satellite picture and the rough boundary hints are GeoTIFFs.
+	4.4  Coordinate systems (how a location is written)
+A “coordinate system” is just an agreed way to describe where something is. Two appear in this task, and mixing them up would shift everything by a lot — so the kit converts between them for you.
+System
+	What it means
+	EPSG:4326  (WGS84)
+	Normal longitude / latitude — the kind your phone GPS shows. Your plots and your output use this. Order is lon, lat (longitude first).
+	EPSG:3857  (web-mercator)
+	A “flat map in metres” system used by web maps. The satellite imagery uses this one.
+	Why this matters
+The plots are in lon/lat, but the imagery is in metres. If you compared them directly, every plot would land in the wrong place. The starter kit's helpers (lonlat_to_pixel, patch_for_plot, …) do this conversion silently, so you can think in lon/lat and image pixels and forget the projection maths.
+	4.5  Image ideas you might use (optional toolkit)
+Idea
+	Plain meaning
+	pixel
+	One dot in the satellite image. Helpers convert between lon/lat and pixel positions.
+	edge detection
+	Finding where field edges are in the image (lines where the colour changes sharply).
+	cross-correlation
+	Sliding one image over another to measure how far it shifted — a good way to find the drift offset.
+	contour fitting
+	Drawing an outline that hugs the real shape of a field seen in the image.
+	4.6  The scoring words (used to grade you)
+Metric
+	What it measures
+	IoU  (Intersection over Union)
+	How much two shapes overlap: shared area ÷ combined area. 0 = no overlap, 1 = perfect match. A corrected plot “counts” when IoU is at least 0.5.
+	centroid error
+	The distance (in metres) between the centre of your shape and the centre of the true shape. Smaller is better.
+	confidence calibration
+	Does your “how sure am I” number actually match how right you were? This is the metric they watch most.
+	AUC
+	One number from 0 to 1 that scores calibration. 0.5 = your confidence is no better than random; 1 = your most-confident fixes really are your best ones.
+	Spearman
+	Another check of whether higher confidence tends to go with higher accuracy.
+	4.7  Machine learning is optional
+You may use machine learning, but you don't have to. A careful “classical” image approach (good image work plus clear reasoning) can do very well. In fact, the rough boundary-hints file already contains an ML-detected edge signal you can simply read — so you get an ML signal without training anything. BhuMe is judging your judgment (which edge is right, what your confidence should mean), not whether you can build a model.
+4.8  Leaflet + Google imagery (only on the website)
+The website's interactive maps (the Playground and Test pages) are built with a map tool called Leaflet, showing Google satellite imagery. You do not need this for your own code — it is just there to let you explore the plots and check your output in the browser.
+5. What You're Given (The Data)
+You can work on one village or both. Each “bundle” is small enough (a few to ~15 MB) to open and poke at by hand.
+5.1  Two villages — pick one or both
+Village
+	District
+	Plots
+	Village size
+	Median plot
+	Image detail
+	Character
+	Vadnerbhairav
+	Nashik
+	2,457
+	54.2 km²
+	7,753 m²
+	~1.2 m/px
+	Open farmland; large, well-separated fields. The drift is easy to see — a good place to build intuition first.
+	Malatavadi
+	Kolhapur
+	2,508
+	5.8 km²
+	872 m²
+	~0.6 m/px
+	Mixed, tightly-packed parcels near a town. Smaller fields and crowded edges, where your confidence has to earn its keep.
+	 Assignment screenshot 
+
+The two village cards from the “Get started” page, each listing its four downloadable files.
+5.2  The four files inside each bundle
+File
+	What it is
+	How to use it
+	input.geojson
+	The official plots: IDs, recorded area, and the holdings breakdown.
+	START — this is what you transform.
+	imagery.tif
+	A satellite photo of the whole village.
+	PRIMARY SIGNAL — the picture you trust most.
+	boundaries.tif
+	Auto-detected field edges. Dense on open land, thin under tree cover.
+	ROUGH HINT — a nudge, never the answer.
+	example_truths.geojson
+	A few hand-checked correct boundaries (6 plots in Vadnerbhairav, 3 in Malatavadi).
+	For self-scoring only.
+	About the boundary hints: they are rough
+boundaries.tif is a first guess, not the truth. It is strong on open fields but unreliable under trees or near buildings. Treat it as a nudge, and in your write-up, say so when it misled you.
+	5.3  What's inside input.geojson (each plot's details)
+It is a GeoJSON FeatureCollection in EPSG:4326. One feature per plot. The geometry is the official (shifted) outline. The useful fields:
+Field
+	Meaning
+	plot_number
+	The plot's ID (text). Unique within a village. Your output must echo this exactly.
+	village
+	The village name.
+	map_area_sqm
+	Area of the drawn polygon (what the map shows), in square metres.
+	recorded_area_sqm
+	The recorded cultivable 7/12 area in m² (sum of holdings). Excludes pot-kharaba. Can be null.
+	recorded_area_ha
+	The same recorded area, in hectares. Can be null.
+	pot_kharaba_ha
+	Recorded uncultivable area, in hectares, held separately. Full extent ≈ recorded_area + pot_kharaba.
+	surveys
+	The record breakdown: a list of survey numbers, each with its holdings (each holding has a holder label and an area_ha).
+	Notes: holder names are anonymised (“Person A”, “Person B”…). Some plots have null or empty records, or an empty surveys list — that is part of the real data, not a bug.
+6. The Starter Kit — What Each Helper Does
+The kit removes the boring “plumbing” so your hours go to the real problem. Crucially, it does not correct any plot for you — there is no magic “align” or “snap” button. Finding the true boundary and deciding your confidence is the whole point.
+ Assignment screenshot 
+
+The six helper functions in the Python starter kit.
+6.1  The six helpers
+Helper
+	What it gives you
+	load(village)
+	Opens a village folder and hands back the plots + imagery + hints + example truths in one object, with coordinate systems already sorted out.
+	patch_for_plot(src, geom)
+	Gives you the satellite pixels (an RGB image) under one plot, padded a little, so you don't have to crop the big GeoTIFF yourself.
+	lonlat_to_pixel / pixel_to_lonlat
+	Convert between map coordinates (lon/lat) and image pixels, in both directions.
+	score(preds, village)
+	Runs the same accuracy + calibration + restraint checks BhuMe grades on, against the public example truths. A practice scoreboard (rough, not your real grade).
+	write_predictions(path, gdf)
+	Saves your answers as a correctly-formatted predictions.geojson, so a formatting slip never sinks an otherwise-good submission.
+	global_median_shift(village)
+	A deliberately naive starting answer (see below). The “floor to beat”.
+	6.2  The naive baseline (your floor to beat)
+global_median_shift works out one average shift from the example truths and applies that same shift to every plot. Because most of the error is a single coherent drift, this helps a lot of plots at once — but it obviously misses the plots that drifted differently (rotation, local stretch, odd outliers). That gap is exactly the interesting part the baseline leaves for you. It also marks every plot corrected with the same flat confidence, which (on purpose) scores badly on calibration — a hint that flat confidence is worthless.
+6.3  The worked example (one command runs the whole loop)
+The file quickstart.py runs the entire cycle in a few lines: load → look at one plot's image → make the naive prediction → save it → self-score it. It even saves a sample image (patch_example.png) so you can see the imagery under a plot. Run it like this:
+uv run quickstart.py data/34855_vadnerbhairav_chandavad_nashik
+It prints a score line such as: median IoU pred=0.71 vs official=0.61 (improvement=+0.11). Read that as: “my plots now overlap the truth better than the official starting position did.” The calibration line will show “—” because flat confidence carries no signal — beating that is your first real goal.
+________________
+
+
+7. Exactly What You Must Produce (The Output)
+7.1  The output file
+For each village you attempt, you produce one file named predictions.geojson, saved at data/<village>/predictions.geojson. It is a GeoJSON FeatureCollection in EPSG:4326 (lon, lat). The kit's write_predictions() makes it for you in the right shape.
+7.2  What each plot entry contains
+Field
+	Required?
+	Meaning
+	plot_number
+	Yes
+	The plot's ID, copied exactly from the input.
+	status
+	Yes
+	"corrected" (you moved or reshaped it) or "flagged" (you looked but aren't sure — keep the official shape).
+	confidence
+	Yes, if corrected
+	A number 0 to 1: how sure you are. This is scored — make it mean something.
+	method_note
+	Optional
+	A short note: how you got it, or why you flagged it.
+	geometry
+	Yes
+	Your new boundary (if corrected), or the original boundary (if flagged).
+	Two rules that are easy to forget
+1.  Plots you leave out are treated as “not attempted” — no penalty, no credit. You are not expected to fix every plot; choosing what to leave alone is part of the work.
+2.  Submit the code that produces this file, not hand-edited shapes. Hand-aligned or over-tuned answers score poorly even when the numbers look good — BhuMe runs and reads your code.
+	8. How You're Scored (The Rubric)
+8.1  The four tiers (each one builds on the last)
+Tier
+	In a phrase
+	What it takes
+	Bronze
+	It runs.
+	Your code reads a village, makes an honest correct-or-flag call on each plot, writes a valid file — and you don't overclaim.
+	Silver
+	It works.
+	The plots you marked corrected actually land closer to the real field than the official position did.
+	Gold
+	It's trustworthy.
+	Your confidence tracks reality: the fixes you're most sure about really are your best ones.
+	Platinum
+	It generalises.
+	One method that holds up across villages without hand-tuning.
+	The tiers only rank you. What decides is the thinking behind your work, shown in your video and transcripts. A clear, simple solution you can explain beats a higher-scoring one you can't.
+8.2  The three things measured (against hidden, hand-checked truths)
+Measure
+	What it checks
+	Accuracy
+	How close your corrected shapes land to the truth (by IoU and centroid distance), compared to the official start. Clearing IoU 0.5 is a solid hit.
+	Confidence calibration  ★
+	Whether the plots you marked high-confidence are really the accurate ones. Scored as AUC. Watched most, because it's the hardest to fake and closest to the real job — knowing which fixes to trust.
+	Restraint
+	Flagging is an honest “no confident fix”. And if a plot was already correct, leaving it alone counts for you; moving it counts against you.
+	The bottom line
+“We grade the method, not the map.” BhuMe runs your code and reads it alongside your 5-minute video and your AI transcripts. Spend your effort on the reasoning, not on squeezing out the last fraction of a point.
+	________________
+
+
+9. Step-by-Step: How To Actually Do It
+A clear path from a blank folder to a finished submission. Do the steps in order; the early ones are setup, the middle ones are the real work, the last ones are packaging.
+Set up
+1. Read the problem. Go through Section 2 above (and the site's “Understand” and “The task” pages). The key idea to lock in: placement problems are fixable; area problems are not.
+2. Install the tools. Install uv once (from its website). Then, inside the kit folder, run uv sync — this installs Python 3.12 and every library into a private .venv.
+3. Get the data. From the site's “Get started” page, download a village bundle and unzip it into the kit's data/ folder, e.g. data/34855_vadnerbhairav_chandavad_nashik/.
+4. Run the worked example. uv run quickstart.py data/<village>. Read the score it prints, and open the patch_example.png it saves to see the imagery under a real plot.
+Do the real work
+5. Understand the baseline. See how global_median_shift applies one shift to everything, and why its flat confidence scores badly on calibration. This is your floor.
+6. Make it better. Pick any direction(s) that fit your time and skills:
+   * A single shift helps, but what's left after it? Look for rotation, local stretch, and outliers.
+   * Use the imagery to find the real field edge where the hints are thin (edge detection, cross-correlation to recover the offset, contour fitting).
+   * Decide what makes a correction trustworthy vs a guess, and set your confidence to match.
+   * Some plots simply can't be placed — flagging them is a correct answer.
+7. Self-score and iterate. Use score() (or the site's “Test” page) repeatedly. But don't chase the tiny example set — your real grade uses a larger hidden set.
+8. Save your output. Use write_predictions() to produce a valid predictions.geojson for each village you attempt.
+9. Check the format on the Test page. Drop your predictions.geojson into the website's “Test” page to catch any schema problems before submitting.
+Package and hand in
+10. Record a 5-minute video. Screen-record yourself walking through your approach: what you tried, what you learned from the data, where it broke, what you'd do next. Not a polished demo.
+11. Collect your AI transcripts. Export your AI chats (see Section 10.3 for how) and put them in a /transcripts folder.
+12. Build one GitHub repo. It should contain your code, a predictions.geojson per village, and /transcripts. Public, or private with BhuMe invited.
+13. Submit the Google Form. Provide your name, email, phone, the repo URL, the video link, and your résumé. You sign in with Google.
+________________
+
+
+10. How To Submit (The Details)
+Your whole submission is one GitHub repo + one short Google Form. BhuMe judges your approach, not your score.
+10.1  What the GitHub repo must contain
+#
+	Item
+	Details
+	1
+	Your code
+	The method that turns a village bundle into your predictions, runnable by BhuMe. Rough is fine — they run it and read it. No written report needed.
+	2
+	Predictions
+	A predictions.geojson for each village you attempted, in the contract format. Run it through the Test page first.
+	3
+	AI transcripts  ★
+	Exported transcripts under /transcripts. For web chats that only give a share link, list those links in transcripts/README.md.
+	4
+	A 5-minute video  ★  (link in the form)
+	Screen-record your approach. Must open without a login BhuMe doesn't have (Loom, an unlisted upload, or a Drive link all work).
+	BhuMe expects you to lean on AI two ways — to understand the problem (web chats) and to build the solution (coding tools). Both are worth showing. They read how you direct AI, not whether you used it.
+10.2  The Google Form
+A short form asks for: your name, email, phone, GitHub repo URL, the video link, and your résumé (uploaded right in the form). You sign in with Google, which keeps out junk.
+10.3  How to export your AI transcripts
+Tool
+	How to export
+	Claude Code (CLI)
+	Run /export to save the session, then commit the file under /transcripts.
+	Codex / Gemini CLI
+	Save the session log the tool writes (its session/history folder) and commit it under /transcripts.
+	Cursor / IDE chat
+	Export the chat thread (“Export chat” / copy-all) into a file under /transcripts.
+	ChatGPT (web)
+	Use Share → create link, then list that link in transcripts/README.md.
+	Claude.ai (web)
+	Use Share on the chat → copy the public link, and list it in transcripts/README.md.
+	Anything else
+	Paste the full prompt ↔ response log into a .md file under /transcripts.
+	10.4  Timing and contact
+Dates (as stated on the assignment — always re-check the live site)
+The next “read” is Wednesday morning, Jun 17 (IST); anything in by Tuesday evening, Jun 16 is part of it. After that, the role stays open until it's filled — these are real working dates, not artificial deadlines.
+Questions go to yash@bhume.in.
+	11. Tips & Common Mistakes
+* Reasoning over score. They hire for how you think — spend your effort there.
+* Don't overfit. The example truths are only a handful; your real grade uses a larger hidden set. Don't tune to those few.
+* Flagging is a real answer. Don't force a fix you're unsure about — an honest “flag” protects your calibration score.
+* Make confidence mean something. Flat or random confidence scores about 0.5 (useless). It should be high only when the fix is actually likely to be right.
+* Respect restraint. Don't move plots that were already correct.
+* Watch the coordinate order. Coordinates are lon, lat (longitude first), not lat, lon.
+* Keep the output valid. A valid GeoJSON FeatureCollection is the one hard formatting rule — write_predictions() handles it.
+* Be honest about the hints. The boundary hints are rough; in your write-up, say where they misled you.
+* Use AI freely. It's expected and encouraged — just keep and show the transcripts.
+12. Quick Links
+12.1  The assignment pages
+Page
+	Link
+	Start / home
+	hiring.bhume.in
+	Understand
+	hiring.bhume.in/understand
+	Playground
+	hiring.bhume.in/playground
+	The task
+	hiring.bhume.in/task
+	Get started
+	hiring.bhume.in/start
+	Test
+	hiring.bhume.in/test
+	Submit
+	hiring.bhume.in/submit
+	Questions
+	yash@bhume.in
+	12.2  Direct data downloads
+Vadnerbhairav (Nashik)
+* input.geojson  ·  2.3 MB
+* imagery.tif  ·  13.6 MB
+* boundaries.tif  ·  rough hints
+* example_truths.geojson  ·  6 plots
+Malatavadi (Kolhapur)
+* input.geojson  ·  1.6 MB
+* imagery.tif  ·  6.9 MB
+* boundaries.tif  ·  rough hints
+* example_truths.geojson  ·  3 plots
+
+
+End of guide — good luck. Remember: they're reading how you think.
+Prepared from hiring.bhume.in + provided starter kitPage  of
