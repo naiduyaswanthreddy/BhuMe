@@ -1,11 +1,15 @@
 # AI Transcripts
 
-Add exported AI logs or share links here before submission.
+This folder documents AI use for the BhuMe take-home.
 
-Recommended contents:
+- `AI_USAGE_SUMMARY.md` is a curated, honest summary of how AI was used to understand the assignment, design the method, implement `predict.py`, validate predictions, and prepare the submission.
+- Add the raw Codex export here if available from the Codex app.
+- Add any ChatGPT/Claude/Gemini web-chat share links below if used.
 
-- This Codex session transcript, exported from the app if available.
-- Any ChatGPT/Claude/Gemini web-chat share links used to understand the problem.
-- Any copied prompt/response logs used while developing or tuning the method.
+## Web Chat Links
 
-The assignment expects AI use to be visible, so include the full conversation history or public share links rather than only a summary.
+- None added yet.
+
+## Note
+
+The summary is not presented as a verbatim transcript. It is a readable usage log so reviewers can understand how AI was directed and where engineering judgment was applied.
